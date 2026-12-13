@@ -43,21 +43,11 @@ class TintAdjustingAlertController: UIAlertController {
     }
 
     private func addCustomDimmingView() {
-        guard let presentingVC = presentingViewController,
-              backgroundDimmingView == nil else { return }
-
-        let dimmingView = UIView()
-        dimmingView.backgroundColor = UIColor.black.withAlphaComponent(0.3)
-        dimmingView.frame = presentingVC.view.bounds
-        dimmingView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        dimmingView.alpha = 0
-
-        presentingVC.view.insertSubview(dimmingView, belowSubview: view)
-        backgroundDimmingView = dimmingView
-
-        UIView.animate(withDuration: 0.3) {
-            dimmingView.alpha = 1
-        }
+        // iOS 26 UIAlertController presentation controller already provides a
+        // full-screen system dimming view above the entire Flutter hierarchy.
+        // Adding a second dimmingView inside presentingVC.view causes uneven
+        // dimming when Flutter platform views (e.g. WKWebView) are reordered
+        // in front of dimmingView by BringLayersIntoView.
     }
 
     private func removeCustomDimmingView() {
@@ -174,6 +164,10 @@ class iOS26AlertDialogView: NSObject, FlutterPlatformView {
         alertController = TintAdjustingAlertController(title: title, message: message, preferredStyle: .alert)
 
         guard let alert = alertController else { return }
+
+        if #available(iOS 13.0, *) {
+            alert.overrideUserInterfaceStyle = isDark ? .dark : .light
+        }
 
         // Apply liquid glass styling for iOS 15+
         if #available(iOS 15.0, *) {
@@ -565,6 +559,10 @@ class iOS26AlertDialogView: NSObject, FlutterPlatformView {
 
     private func updateBrightness(isDark: Bool) {
         guard let alert = alertController else { return }
+
+        if #available(iOS 13.0, *) {
+            alert.overrideUserInterfaceStyle = isDark ? .dark : .light
+        }
 
         if #available(iOS 15.0, *) {
             if alertStyle == "glass" {
